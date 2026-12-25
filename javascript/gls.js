@@ -99,7 +99,7 @@ function GLS(t_data, y_data, kwargs) {
       off = -A*C-B*S
 
       p[k] = (SS*YC*YC/D + CC*YS*YS/D - 2.*CS*YC*YS/D) / YY;  // Eq.(5)
-      if (p[k]>p[kbest]) {kbest = k; Abest = A; Bbest = B; Cbest = off+ymean}
+      if (p[k]>=p[kbest]) {kbest = k; Abest = A; Bbest = B; Cbest = off+ymean}
    };
    return {p:p, f:f, k:kbest, Ak:Abest, Bk:Bbest, Ck:Cbest}
 };
