@@ -302,6 +302,10 @@ class Gls:
         # power
         self.p = (SS*YC*YC + CC*YS*YS - 2.*CS*YC*YS) / (self._YY*D)   # Eq. (5) in ZK09
 
+        # The model is degenerate at f=0 (sin(x)=0, cos(x)=1).
+        for x in (self.p, self._a, self._b, self._off):
+            x[self.f==0] = 0
+
     def _normcheck(self, norm):
         """
         Check normalization
