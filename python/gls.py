@@ -335,7 +335,7 @@ class Gls:
 
         if norm == "Scargle":
             popvar = input('pyTiming::gls - Input a priori known population variance:')
-            power = p / float(popvar)
+            power = self.N/2. * self._YY * p / float(popvar)
         elif norm == "HorneBaliunas":
             power = (self.N-1)/2. * p
         elif norm == "Cumming":
