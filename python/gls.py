@@ -348,7 +348,7 @@ class Gls:
             self.label["ylabel"] = "wrms"
         elif norm == "lnL":
             chi2 = self._YY *self.wsum * (1.-p)
-            power = -0.5*chi2 - 0.5*np.sum(np.log(2*np.pi * self.e_y**2))
+            power = -0.5*chi2 - 0.5*self._lnLnorm()
             self.label["ylabel"] = r"$\ln L$"
         elif norm == "dlnL":
             # dlnL = lnL - lnL0 = -0.5 chi^2 + 0.5 chi0^2 = 0.5 (chi0^2 - chi^2) = 0.5 chi0^2 p
@@ -356,6 +356,11 @@ class Gls:
             self.label["ylabel"] = r"$\Delta\ln L$"
 
         self.power = power
+
+    def _lnLnorm(self):
+        # Normalisation term of the likelihood (unit errors, if none are given).
+        e_y = np.ones(self.N) if self.e_y is None else self.e_y
+        return np.sum(np.log(2*np.pi * e_y**2))
 
     def _peakPeriodogram(self):
         """
@@ -698,7 +703,7 @@ class Gls:
         if self.norm == "dlnL":
             p = 2 * Pn / self._YY / self.wsum
         if self.norm == "lnL":
-            chi2 = -2*Pn - np.sum(np.log(2*np.pi * self.e_y**2))
+            chi2 = -2*Pn - self._lnLnorm()
             p = 1 - chi2/self._YY/self.wsum
         return (1-p) ** ((self.N-3)/2)
 
@@ -728,7 +733,7 @@ class Gls:
         if self.norm == "chisq": return self._YY * self.wsum * Prob**(2/(self.N-3))
         p = 1 - Prob**(2/(self.N-3))
         if self.norm == "ZK": return p
-        if self.norm == "lnL": return -0.5*self._YY*self.wsum*(1.-p) - 0.5*np.sum(np.log(2*np.pi * self.e_y**2))
+        if self.norm == "lnL": return -0.5*self._YY*self.wsum*(1.-p) - 0.5*self._lnLnorm()
         if self.norm == "dlnL": return 0.5 * self._YY * self.wsum * p
 
     def FAP(self, Pn=None):
