@@ -233,6 +233,9 @@ class Gls:
             self.f = arange(self.fbeg, self.fend, self.fstep)
         elif self.fast:
             raise(ValueError("freq and fast cannot be used together."))
+        else:
+            self.f = np.asarray(self.f, dtype=float)
+            self.fbeg, self.fend = self.f.min(), self.f.max()
 
         self.freq = self.f   # alias name
         self.nf = len(self.f)
