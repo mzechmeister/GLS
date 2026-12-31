@@ -837,7 +837,7 @@ class Gls:
                f.write("#    norm     : %s\n" % self.norm)
                f.write("# 1) Frequency, 2) Normalized power\n")
             for line in zip(self.f, self.power):
-               f.write("%f  %f\n" % line)
+               f.write("%.10g  %.10g\n" % line)
 
         print("Results have been written to file: ", ofile)
 
