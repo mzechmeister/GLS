@@ -297,7 +297,7 @@ class Gls:
 
         self._a = (YC*SS-YS*CS) / D
         self._b = (YS*CC-YC*CS) / D
-        self._off = -self._a*C - self._b*S
+        self._off = 0*self.f if self.ls else -self._a*C - self._b*S   # no offset term in classical LS
 
         # power
         self.p = (SS*YC*YC + CC*YS*YS - 2.*CS*YC*YS) / (self._YY*D)   # Eq. (5) in ZK09

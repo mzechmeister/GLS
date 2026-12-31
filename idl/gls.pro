@@ -276,7 +276,7 @@ function GLS, time, ydata, dy, $
 
       A[k] = (YC*SS-YS*CS) / D
       B[k] = (YS*CC-YC*CS) / D
-      off[k] = -A[k]*C - B[k]*S
+      off[k] = ls? 0. : -A[k]*C - B[k]*S       ; no offset term in classical LS
       p[k] = (SS*YC^2+CC*YS^2-2.*CS*YC*YS) / D / YY   ; Eq.(5)
    endfor
 
