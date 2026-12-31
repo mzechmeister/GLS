@@ -233,6 +233,9 @@ class Gls:
             self.f = arange(self.fbeg, self.fend, self.fstep)
         elif self.fast:
             raise(ValueError("freq and fast cannot be used together."))
+        else:
+            self.f = np.asarray(self.f, dtype=float)
+            self.fbeg, self.fend = self.f.min(), self.f.max()
 
         self.freq = self.f   # alias name
         self.nf = len(self.f)
@@ -294,10 +297,14 @@ class Gls:
 
         self._a = (YC*SS-YS*CS) / D
         self._b = (YS*CC-YC*CS) / D
-        self._off = -self._a*C - self._b*S
+        self._off = 0*self.f if self.ls else -self._a*C - self._b*S   # no offset term in classical LS
 
         # power
         self.p = (SS*YC*YC + CC*YS*YS - 2.*CS*YC*YS) / (self._YY*D)   # Eq. (5) in ZK09
+
+        # The model is degenerate at f=0 (sin(x)=0, cos(x)=1).
+        for x in (self.p, self._a, self._b, self._off):
+            x[self.f==0] = 0
 
     def _normcheck(self, norm):
         """
@@ -335,7 +342,7 @@ class Gls:
 
         if norm == "Scargle":
             popvar = input('pyTiming::gls - Input a priori known population variance:')
-            power = p / float(popvar)
+            power = self.N/2. * self._YY * p / float(popvar)
         elif norm == "HorneBaliunas":
             power = (self.N-1)/2. * p
         elif norm == "Cumming":
@@ -348,7 +355,7 @@ class Gls:
             self.label["ylabel"] = "wrms"
         elif norm == "lnL":
             chi2 = self._YY *self.wsum * (1.-p)
-            power = -0.5*chi2 - 0.5*np.sum(np.log(2*np.pi * self.e_y**2))
+            power = -0.5*chi2 - 0.5*self._lnLnorm()
             self.label["ylabel"] = r"$\ln L$"
         elif norm == "dlnL":
             # dlnL = lnL - lnL0 = -0.5 chi^2 + 0.5 chi0^2 = 0.5 (chi0^2 - chi^2) = 0.5 chi0^2 p
@@ -356,6 +363,11 @@ class Gls:
             self.label["ylabel"] = r"$\Delta\ln L$"
 
         self.power = power
+
+    def _lnLnorm(self):
+        # Normalisation term of the likelihood (unit errors, if none are given).
+        e_y = np.ones(self.N) if self.e_y is None else self.e_y
+        return np.sum(np.log(2*np.pi * e_y**2))
 
     def _peakPeriodogram(self):
         """
@@ -444,7 +456,7 @@ class Gls:
            "Time base:                  %f"  % self.tbase,
            "Number of frequency points: %6d" % self.nf,
            "",
-           "Maximum power p [%s]: %f" % (self.norm, self.power.max()),
+           "Maximum power p [%s]: %f" % (self.norm, self.power[self.p.argmax()]),
            "FAP(pmax):            %s" % self.FAP(),
            "RMS of residuals:     %f" % self.rms)
         if self.e_y is not None:
@@ -698,7 +710,7 @@ class Gls:
         if self.norm == "dlnL":
             p = 2 * Pn / self._YY / self.wsum
         if self.norm == "lnL":
-            chi2 = -2*Pn - np.sum(np.log(2*np.pi * self.e_y**2))
+            chi2 = -2*Pn - self._lnLnorm()
             p = 1 - chi2/self._YY/self.wsum
         return (1-p) ** ((self.N-3)/2)
 
@@ -728,7 +740,7 @@ class Gls:
         if self.norm == "chisq": return self._YY * self.wsum * Prob**(2/(self.N-3))
         p = 1 - Prob**(2/(self.N-3))
         if self.norm == "ZK": return p
-        if self.norm == "lnL": return -0.5*self._YY*self.wsum*(1.-p) - 0.5*np.sum(np.log(2*np.pi * self.e_y**2))
+        if self.norm == "lnL": return -0.5*self._YY*self.wsum*(1.-p) - 0.5*self._lnLnorm()
         if self.norm == "dlnL": return 0.5 * self._YY * self.wsum * p
 
     def FAP(self, Pn=None):
@@ -758,7 +770,7 @@ class Gls:
 
         """
         if Pn is None:
-           Pn = self.pmax
+           Pn = self.power[self.p.argmax()]   # in the current normalisation
         prob = self.M * self.prob(Pn)
         if prob > 0.01:
            return 1 - (1-self.prob(Pn))**self.M
@@ -825,7 +837,7 @@ class Gls:
                f.write("#    norm     : %s\n" % self.norm)
                f.write("# 1) Frequency, 2) Normalized power\n")
             for line in zip(self.f, self.power):
-               f.write("%f  %f\n" % line)
+               f.write("%.10g  %.10g\n" % line)
 
         print("Results have been written to file: ", ofile)
 
