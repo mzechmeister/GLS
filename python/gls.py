@@ -444,7 +444,7 @@ class Gls:
            "Time base:                  %f"  % self.tbase,
            "Number of frequency points: %6d" % self.nf,
            "",
-           "Maximum power p [%s]: %f" % (self.norm, self.power.max()),
+           "Maximum power p [%s]: %f" % (self.norm, self.power[self.p.argmax()]),
            "FAP(pmax):            %s" % self.FAP(),
            "RMS of residuals:     %f" % self.rms)
         if self.e_y is not None:
@@ -758,7 +758,7 @@ class Gls:
 
         """
         if Pn is None:
-           Pn = self.pmax
+           Pn = self.power[self.p.argmax()]   # in the current normalisation
         prob = self.M * self.prob(Pn)
         if prob > 0.01:
            return 1 - (1-self.prob(Pn))**self.M
